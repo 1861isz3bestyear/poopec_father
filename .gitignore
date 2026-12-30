@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.sqlite*
+*.env
+*.instance.lock
+*.collection.lock
+tunnel_inputs.lock
+
+.ruff_cache/
+.deployment.lock
+state/
+*.egg-info/
+/prequel.json
+/poopec_2.json
+/poopec_3.json

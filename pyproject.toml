@@ -1,0 +1,23 @@
+[project]
+name = "poopec-father"
+version = "0.1.0"
+requires-python = ">=3.14"
+dependencies = ["requests>=2.32.0", "websockets>=15"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[project.scripts]
+botfather = "father.cli:main"
+
+[tool.uv]
+package = true
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["father*", "market_storage*", "poopec*"]
