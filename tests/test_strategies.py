@@ -47,3 +47,23 @@ def test_account_flows_and_partial_closes():
     assert result["pnl"] == -10
     assert result["btc_hold_value"] == 300
     assert result["max_drawdown_pct"] == pytest.approx(100/15)
+
+def test_book_archive_receives_snapshot_and_every_delta(monkeypatch):
+    from contextlib import nullcontext
+    import json
+    from unittest.mock import Mock
+    from father.oscillators import book
+    topic = "orderbook.50.BTCUSDT"
+    messages = [
+        {"type":"snapshot","topic":topic,"ts":1000,"data":{"b":[["10","2"]],"a":[["11","1"]]}},
+        {"type":"delta","topic":topic,"ts":1010,"data":{"b":[["10","0"],["9","1"]],"a":[]}},
+        {"type":"snapshot","topic":topic,"ts":1020,"data":{"b":[["5","1"]],"a":[["6","2"]]}}]
+    socket = Mock()
+    socket.recv.side_effect = [json.dumps(msg) for msg in messages] + [EOFError()]
+    monkeypatch.setattr(book,"connect",lambda url:nullcontext(socket))
+    stored = []
+    monkeypatch.setattr(book,"publish",lambda *args:stored.append(args))
+    with pytest.raises(EOFError):
+        book.run()
+    assert [row[1] for row in stored] == [1,1.01,1.02]
+    assert [row[2] for row in stored] == pytest.approx([2000/31,45,500/17])
