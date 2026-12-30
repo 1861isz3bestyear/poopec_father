@@ -32,6 +32,8 @@ def load_env(path: Path) -> dict[str, str]:
             msg = f"Invalid .env entry on line {number}"
             raise ValueError(msg)
         key, value = line.split("=", 1)
+        if key.strip() in values:
+            raise ValueError(f"Duplicate .env setting on line {number}")
         values[key.strip()] = value.strip().strip("\"'")
     return values
 

@@ -37,6 +37,9 @@ Persistent=true
 WantedBy=timers.target
 EOF
 systemctl --user daemon-reload
+# Stop the old trading processes before testing the deployed checkout.
+systemctl --user stop 'poopec-father-trade@*.service'
+"$project/.venv/bin/botfather" smoke
 for src in father/oscillators/*.py; do
   name=$(basename "$src" .py)
   case "$name" in _*) continue;; esac
@@ -47,7 +50,7 @@ done
 for src in father/strategies/*.py; do
   name=$(basename "$src" .py)
   case "$name" in _*) continue;; esac
-  [ -s "$name.env" ] || continue
+  [ -f "$name.env" ] || continue
   systemctl --user start "poopec-father-report@$name.service"
   systemctl --user enable --now "poopec-father-report@$name.timer"
   unit="poopec-father-trade@$name.service"

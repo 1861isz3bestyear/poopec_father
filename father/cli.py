@@ -8,7 +8,7 @@ import os
 import pkgutil
 import subprocess
 from pathlib import Path
-from father import clock, oscillators, strategies
+from father import clock, oscillators, strategies, smoke
 from father.store import ROOT
 from poopec_prequel.client import BybitDemoClient
 from poopec_prequel.env import load_env
@@ -21,15 +21,19 @@ def modules(package):
 
 def account(name):
     env = load_env(Path(f"{name}.env"))
+    if set(env) - {"BYBIT_API_KEY", "BYBIT_API_SECRET", "BYBIT_ENVIRONMENT"}:
+        raise ValueError(f"Unrecognized setting in {name}.env")
     mode = env.get("BYBIT_ENVIRONMENT", "demo")
     urls = {"demo":"https://api-demo.bybit.com","mainnet":"https://api.bybit.com"}
     if not env.get("BYBIT_API_KEY") or not env.get("BYBIT_API_SECRET"):
         raise ValueError(f"Missing credentials in {name}.env")
+    if mode not in urls:
+        raise ValueError(f"Invalid BYBIT_ENVIRONMENT in {name}.env")
     return BybitDemoClient(env["BYBIT_API_KEY"],env["BYBIT_API_SECRET"],base_url=urls[mode])
 
 def trade(name):
     client = account(name)
-    uid = str(client._request("GET","/v5/user/query-api")["userID"])
+    uid = smoke.check(client)
     ROOT.mkdir(exist_ok=True,parents=True,mode=0o700)
     identity = hashlib.sha256((client.base_url + uid).encode()).hexdigest()
     with (ROOT / f"{identity}.lock").open("a") as lock:
@@ -48,6 +52,7 @@ def main():
     names = modules(strategies)
     workers = modules(oscillators)
     args.add_parser("modules")
+    args.add_parser("smoke").add_argument("name", choices=names, nargs="?")
     time_cmd = args.add_parser("clock")
     time_cmd.add_argument("--enable-ntp",action="store_true")
     args.add_parser("collect").add_argument("name",choices=workers)
@@ -57,6 +62,23 @@ def main():
     result = parser.parse_args()
     if result.cmd == "modules":
         print(json.dumps({"strategies":names,"oscillators":workers}))
+    elif result.cmd == "smoke":
+        configured = [result.name] if result.name else [n for n in names if Path(f"{n}.env").exists()]
+        identities = {}
+        failed = False
+        for name in configured:
+            try:
+                client = account(name)
+                identity = (client.base_url, smoke.check(client))
+                if identity in identities:
+                    raise ValueError(f"Shares a Bybit account with {identities[identity]}")
+                identities[identity] = name
+                print(f"{name}: VPS smoke checks passed", flush=True)
+            except (OSError, RuntimeError, ValueError) as exc:
+                print(f"{name}: {exc}", flush=True)
+                failed = True
+        if failed:
+            raise SystemExit(1)
     elif result.cmd == "clock":
         if result.enable_ntp:
             subprocess.run(["timedatectl","set-ntp","true"],check=True)

@@ -39,3 +39,9 @@ Add father/oscillators/<name>.py with a run() function. It owns its source caden
 Commit the module and its pytest coverage. The CLI discovers modules by filename. On the VPS, git pull --ff-only and ./install.sh install and restart discovered workers. A new strategy starts when its matching local env file exists.
 
 GitHub Actions runs the locked tests on pull requests and main. For automatic deployment, set repository variables VPS_HOST, VPS_USER and optionally VPS_PORT, and secrets VPS_SSH_KEY and VPS_KNOWN_HOSTS. The VPS deployment script checks the tested revision, fast-forwards the existing checkout and invokes the installer. Exchange keys remain in the private VPS env files.
+
+## VPS startup smoke tests
+
+After updating the checkout and syncing dependencies, the installer stops the old trading services and runs `uv run --locked botfather smoke` on the VPS. It checks every discovered strategy with a corresponding .env file, including empty files. All configured accounts must pass before the installer starts trading services. A failure exits deployment with a nonzero status and leaves those services stopped. Correct the account settings and rerun ./install.sh. An installation with no strategy env files runs collectors only.
+
+The probes authenticate with each file's credentials on its selected Bybit environment, verify a writable key with derivatives Order and Position permissions, and read the unified wallet, BTCUSDT instrument, ticker, position and open orders. The fleet check also detects duplicate accounts. Each trade process repeats its own account check on startup, including systemd restarts and manual launches. To diagnose one account, run `uv run --locked botfather smoke prequel` on the VPS. Smoke tests use read-only API calls.
