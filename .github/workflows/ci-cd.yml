@@ -1,8 +1,9 @@
 name: Test and deploy
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,8 +19,14 @@ jobs:
       - run: uv run --locked python -m pytest -q
       - run: bash -n deploy/vps.sh && sh -n install.sh
 
+  deployment-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/deployment.sh
+
   deploy:
-    needs: test
+    needs: [test, deployment-tests]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.VPS_HOST != ''
     runs-on: ubuntu-latest
     concurrency:
