@@ -12,7 +12,12 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    container: debian:13-slim
     steps:
+      - name: Install Debian test prerequisites
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git util-linux
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked
@@ -21,7 +26,12 @@ jobs:
 
   deployment-tests:
     runs-on: ubuntu-latest
+    container: debian:13-slim
     steps:
+      - name: Install Debian test prerequisites
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git util-linux
       - uses: actions/checkout@v4
       - run: bash tests/deployment.sh
 
