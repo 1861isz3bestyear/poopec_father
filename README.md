@@ -4,7 +4,20 @@ BTCUSDT trading on three dedicated Bybit unified accounts. Strategy plugins supp
 
 ## Install and operate
 
-Install uv and Git on a Linux VPS with systemd user services. Clone into ~/poopec_father. Run from the checkout.
+On a Debian 13 VPS, log in over SSH as the deployment user and prepare its systemd user session and checkout:
+
+    sudo apt-get update
+    sudo apt-get install -y ca-certificates curl git util-linux
+    sudo loginctl enable-linger "$(id -un)"
+    systemctl --user show-environment >/dev/null
+    installer=$(mktemp)
+    curl -LsSf https://astral.sh/uv/install.sh -o "$installer" && sh "$installer"
+    rm -f "$installer"
+    export PATH="$HOME/.local/bin:$PATH"
+    git clone --branch main https://github.com/1861isz3bestyear/poopec_father.git "$HOME/poopec_father"
+    cd "$HOME/poopec_father"
+
+For a private repository, configure read access for this user before cloning. uv installs the project's pinned Python version during sync.
 
     uv sync --locked
     uv run --locked python -m pytest -q
@@ -38,7 +51,7 @@ Add father/oscillators/<name>.py with a run() function. It owns its source caden
 
 Commit the module and its pytest coverage. The CLI discovers modules by filename. On the VPS, git pull --ff-only and ./install.sh install and restart discovered workers. A new strategy starts when its matching local env file exists.
 
-GitHub Actions runs the locked tests on pull requests and main. For automatic deployment, set repository variables VPS_HOST, VPS_USER and optionally VPS_PORT, and secrets VPS_SSH_KEY and VPS_KNOWN_HOSTS. The VPS deployment script checks the tested revision, fast-forwards the existing checkout and invokes the installer. Exchange keys remain in the private VPS env files.
+GitHub Actions runs the locked Python suite and deployment fixture in Debian 13 containers before deploying main. For automatic deployment, set repository variables VPS_HOST, VPS_USER and optionally VPS_PORT, and secrets VPS_SSH_KEY and VPS_KNOWN_HOSTS. Authorize the matching SSH public key for VPS_USER and populate VPS_KNOWN_HOSTS with the independently verified server host key (use [host]:port for a custom port). The VPS deployment script checks the tested revision, fast-forwards the existing checkout and invokes the installer. Exchange keys remain in the private VPS env files.
 
 ## VPS startup smoke tests
 
